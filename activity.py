@@ -379,15 +379,16 @@ def picture(path, width, alt):
 def panel(years, active, alt):
     path = "calendar.svg" if active == "recent" else f"years/{active}.svg"
     # GitHub namespaces user-defined anchor names with "user-content-".
-    pieces = [f'<a name="ej-calendar-{active}"></a>', picture(path, 100, alt),
-              picture("tabs/portrait.svg", 40, "")]
+    # Keep the target on its own line, clear of the sticky GitHub navigation bar.
+    target = f'<p><a name="ej-calendar-{active}"></a><br><br></p>'
+    pieces = [picture(path, 100, alt), picture("tabs/portrait.svg", 40, "")]
     for key, width, last in tabs(years):
         suffix = "-selected" if key == active else ""
         name = "Last 365 days" if key == "recent" else str(key)
         tab = picture(f"tabs/{key}{suffix}.svg", width + (4 if last else 0), name)
         pieces.append(f'<a href="#user-content-ej-calendar-{key}">{tab}</a>')
     # Inline image whitespace would cause the final button to wrap.
-    return '<p align="center">' + "".join(pieces) + '</p>'
+    return target + '\n<p align="center">' + "".join(pieces) + '</p>'
 
 
 def year_choices(readme, years):
