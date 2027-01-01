@@ -3,6 +3,7 @@
 import argparse
 import json
 import math
+import random
 import os
 import time
 import urllib.request
@@ -40,7 +41,7 @@ def github_calendar():
             data = body["data"]["user"]["contributionsCollection"]["contributionCalendar"]
             days = [d for w in data["weeks"] for d in w["contributionDays"]]
             counts = {date.fromisoformat(d["date"]): d["contributionCount"] for d in days}
-            if len(counts) != len(days) or not 360 <= len(counts) <= 373:
+            if len(counts) != len(days) or not 365 <= len(counts) <= 373:
                 raise ValueError("Unexpected calendar size. Preserving the last good chart.")
             return counts
         except (OSError, ValueError, RuntimeError) as error:
@@ -54,101 +55,182 @@ def fmt(day):
     return f"{day:%b} {day.day}, {day.year}"
 
 
-def render(counts):
-    dates = sorted(counts)
-    if not dates or (dates[-1] - dates[0]).days + 1 != len(dates):
-        raise ValueError("Expected consecutive calendar dates")
-    if any(type(n) is not int or n < 0 for n in counts.values()):
-        raise ValueError("Expected non-negative daily counts")
-    start = dates[0] - timedelta(days=(dates[0].weekday() + 1) % 7)
-    n_weeks = (dates[-1] - start).days // 7 + 1
-    total, peak = sum(counts.values()), max(counts.values())
-    active = sum(n > 0 for n in counts.values())
-    best = streak = 0
-    for day in dates:
-        streak = streak + 1 if counts[day] else 0
-        best = max(best, streak)
-    period = f"{fmt(dates[0])} – {fmt(dates[-1])}"
+# All chart colors live here. Both versions use exactly the same dates and skyline.
+THEMES = {
+    "green": {
+        "sky": "#020a06", "glow": "#062616", "line": "#174029", "type": "#ebfff1",
+        "soft": "#a1c5ae", "accent": "#47ef8d", "lit": "#aeffca", "moon": "#edfff4",
+        "road": "#071910", "front": "#0b3927", "side": "#061f18", "rim": "#25845b",
+        "roofs": ["#113423", "#186744", "#18a765", "#25df81", "#84ffb0"],
+    },
+    "blue": {
+        "sky": "#04050e", "glow": "#0a1329", "line": "#202d44", "type": "#f3f7ff",
+        "soft": "#a6afc3", "accent": "#47def3", "lit": "#a7f3ff", "moon": "#f0f4ff",
+        "road": "#0b1020", "front": "#112c54", "side": "#0a1732", "rim": "#2a568a",
+        "roofs": ["#151e34", "#16366a", "#2452a1", "#377df0", "#42e3ff"],
+    },
+}
+
+
+def windows(rng, theme):
+    """Small, repeatable patterns keep the SVG light even for a fully lit year."""
+    tiles = []
+    for k in range(8):
+        groups = [[], [], []]
+        for row in range(13):
+            for col in range(4):
+                v = rng.random()
+                if v < .68:
+                    index = 0 if v < .23 else 1 if v < .53 else 2
+                    groups[index].append(f"M{1+4*col} {2+6*row}h2.5v2h-2.5z")
+        tiles.append(f'<pattern id="win{k}" width="16" height="78" patternUnits="userSpaceOnUse">')
+        for j, (color, opacity) in enumerate([(theme["accent"], .53), (theme["lit"], .98), (theme["moon"], .83)]):
+            tiles.append(f'<path d="{"".join(groups[j])}" fill="{color}" opacity="{opacity}"/>')
+        tiles.append('</pattern>')
+    return "".join(tiles)
+
+
+def building(h, level, variant, t):
+    """A single day. A level of zero has no lit windows."""
+    lit = level > 0
+    front, side = (t["front"], t["side"]) if lit else (t["road"], t["sky"])
+    top = t["roofs"][level]
+    front_wall = f'<path fill="{front}" d="M0 0h17v{h}H0z"/>'
+    right_wall = f'<path fill="{side}" d="M0 0h9v{h}H0z"/>'
+    if lit:
+        front_wall += (f'<rect x=".5" y="1" width="16" height="{h-3}" fill="url(#win{variant})"/>'
+                       f'<rect width="17" height="{h}" fill="url(#shade)"/>')
+        right_wall += (f'<rect x=".5" y="1" width="8" height="{h-3}" opacity=".8" fill="url(#win{(variant+3)%8})"/>'
+                       f'<rect width="9" height="{h}" fill="url(#shade)"/>')
+    beacon = ""
+    if level == 4:
+        beacon = (f'<path d="M14 -1v-11" stroke="{t["rim"]}" stroke-width="1.5"/>'
+                  f'<circle class="spark" cx="14" cy="-12" r="2" fill="{t["lit"]}"/>')
+    return (f'<g transform="translate(0 {-h})">'
+            f'<g transform="skewY(9)">{front_wall}</g>'
+            f'<g transform="translate(17 2.69) skewY(-31)">{right_wall}</g>'
+            f'<path fill="{top}" d="M0 0l9-5.4 17 2.69-9 5.4z"/>'
+            f'<path fill="none" stroke="{t["moon"] if lit else t["rim"]}" opacity="{.55 if lit else .21}" '
+            f'stroke-width=".65" d="M0 0l17 2.69 9-5.4"/>'
+            f'{beacon}</g>')
+
+
+def render(counts, theme="green"):
+    t = THEMES[theme]
+    dates = sorted(counts)[-365:]
+    if len(dates) != 365 or (dates[-1] - dates[0]).days != 364:
+        raise ValueError("Expected 365 consecutive dates. Keeping the previous city.")
+    if any(type(counts[d]) is not int or counts[d] < 0 for d in dates):
+        raise ValueError("Expected non-negative daily contribution counts")
+    total = sum(counts[d] for d in dates)
+    active = sum(counts[d] > 0 for d in dates)
+    busiest = max(dates, key=counts.get)
+    peak = counts[busiest]
+    peak_day = f"{busiest:%b} {busiest.day}" if peak else "—"
     summary = f"{total:,} contribution{'s' if total != 1 else ''}"
-    subtitle = f"{active} active day{'s' if active != 1 else ''} · Best streak {best}d"
-    # Oblique projection. The long axis is weeks, the short axis runs Sun to Sat.
-    dx, dy = 908 / n_weeks, -122 / n_weeks
-    sx, sy = 13.0, 11.5
-    def project(week, weekday):
-        return 41 + dx * week + sx * weekday, 285 + dy * week + sy * weekday
+    days_text = f"{active} active day{'s' if active != 1 else ''}"
+    rng = random.Random(73)
+    # Rows of 40 plots run from the back left to the front right.
+    # A partial final street holds the remaining five days.
+    def project(col, row):
+        return 193 + 19.3*col - 10.7*row, 251 + 3.06*col + 6.42*row
 
-    def face(height, top, front, side):
-        a, b, c, d = (round(v * .9, 2) for v in (dx, dy, sx, sy))
-        return (f'<path fill="{side}" d="M0 0v-{height}l{c} {d}v{height}z"/>'
-                f'<path fill="{front}" d="M{c} {d}v-{height}l{a} {b}v{height}z"/>'
-                f'<path fill="{top}" stroke="{top}" stroke-width=".35" '
-                f'd="M0 -{height}l{a} {b} {c} {d} {-a} {-b}z"/>')
-
-    palette = [
-        ("#20443e", "#102925", "#0b1d20"),
-        ("#26b575", "#127451", "#0b4b38"),
-        ("#26dd88", "#10a466", "#08744e"),
-        ("#55f9a1", "#17c775", "#0c8f5c"),
-        ("#baffcf", "#40ee97", "#1ab476"),
-    ]
-    out = [f'''<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1080" height="418" viewBox="0 0 1080 418" role="img" aria-labelledby="title desc">
-<title id="title">GitHub activity · {summary}</title>
-<desc id="desc">{period}. {subtitle}. Each block represents one day. Taller and brighter blocks show more contributions. Peak daily count was {peak}.</desc>
+    out = [f"""<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1080" height="450" viewBox="0 0 1080 450" role="img" aria-labelledby="title desc">
+<title id="title">Contribution city · {summary} in the last 365 days</title>
+<desc id="desc">{fmt(dates[0])} to {fmt(dates[-1])}. {days_text}. Busiest day {peak_day} with {peak} contributions. Each building is one day. More contributions light up taller buildings.</desc>
 <defs>
- <radialGradient id="bg" cx="78%" cy="55%" r="65%"><stop stop-color="#0b2521"/><stop offset="1" stop-color="#070f12"/></radialGradient>
- <g id="base">{face(5, *palette[0])}</g>
+ <radialGradient id="night" cx="48%" cy="74%" r="58%"><stop stop-color="{t['glow']}"/><stop offset="1" stop-color="{t['sky']}"/></radialGradient>
+ <radialGradient id="halo"><stop stop-color="{t['moon']}" stop-opacity=".25"/><stop offset="1" stop-color="{t['moon']}" stop-opacity="0"/></radialGradient>
+ <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop stop-color="{t['road']}" stop-opacity="0"/><stop offset="1" stop-color="{t['road']}" stop-opacity=".26"/></linearGradient>
+ <pattern id="grid" width="83" height="72" patternUnits="userSpaceOnUse"><path d="M0 72V0H83" stroke="{t['line']}" stroke-width="1.1" fill="none"/></pattern>
+ {windows(rng,t)}
 </defs>
 <style>
-text{{font-family:'SFMono-Regular',Consolas,'Liberation Mono','DejaVu Sans Mono',monospace}}
+text{{font-family:'SFMono-Regular',Consolas,'Liberation Mono','DejaVu Sans Mono',monospace;fill:{t['type']}}}
+.muted{{fill:{t['soft']}}} .highlight{{fill:{t['accent']}}}
 @media (prefers-reduced-motion: no-preference){{
- .bar{{animation:rise .8s cubic-bezier(.2,.82,.25,1) both}}
- @keyframes rise{{from{{transform:scaleY(.25)}}to{{transform:scaleY(1)}}}}
+ .spark{{animation:twinkle 3.75s ease-in-out infinite alternate}}
+ .tower{{animation:rise 1.1s cubic-bezier(.25,.7,.25,1) backwards}}
+ .lights{{animation:traffic 11s linear infinite}}
+ @keyframes twinkle{{0%,15%{{opacity:.24}}80%,100%{{opacity:.94}}}}
+ @keyframes rise{{from{{transform:scaleY(.14)}}to{{transform:scaleY(1)}}}}
+ @keyframes traffic{{from{{stroke-dashoffset:0}}to{{stroke-dashoffset:-395}}}}
 }}
 </style>
-<rect x="1" y="1" width="1078" height="416" rx="18" fill="url(#bg)" stroke="#264838" stroke-width="2"/>
-<text x="44" y="46" font-size="23" fill="#e3f5eb" font-weight="600"><tspan fill="#54f6a0">~</tspan><tspan fill="#7de3e2">/profile</tspan> $ ./activity.py --3d</text>
-<text x="43" y="99" font-size="42" font-weight="bold" fill="#e6fff1"><tspan fill="#5cffab">{total:,}</tspan> {summary.split(' ')[1]}</text>
-<text x="46" y="136" font-size="21" fill="#b3cfc4">{subtitle}</text>
-<text x="1036" y="378" font-size="19" text-anchor="end" fill="#a7c4ba">{period}</text>''']
-    months = []
-    # Paint back-to-front, so elevated columns occlude their neighbors correctly.
-    for day in dates:
-        w, _ = divmod((day - start).days, 7)
-        if day.day == 1 and w < n_weeks - 2:
-            months.append((w, day.strftime("%b")))
-    for w, name in months:
-        x, y = project(w + .5, 7)
-        out.append(f'<text x="{x:.1f}" y="{y+25:.1f}" fill="#9dbeb2" font-size="17">{name}</text>')
-    for r in range(7):
-        for w in reversed(range(n_weeks)):
-            day = start + timedelta(days=w*7 + r)
-            if day not in counts:
+<rect x="1" y="1" width="1078" height="448" rx="16" stroke="{t['line']}" stroke-width="2" fill="url(#night)"/>
+<rect x="2" y="2" width="1076" height="446" rx="15" fill="url(#grid)" opacity=".23"/>
+<text x="25" y="38" font-size="26" font-weight="bold"><tspan class="highlight">~/</tspan>contribution-city</text>
+<text x="1054" y="36" text-anchor="end" font-size="16" class="highlight">{"blue version ↗" if theme=="green" else ""}</text>
+<path d="M25 52H1055" stroke="{t['rim']}" opacity=".75"/>
+<path d="M25 52H161" stroke="{t['accent']}" stroke-width="2"/>
+<text x="25" y="87" font-size="18"><tspan class="highlight">$</tspan> render-city --last 365d <tspan class="muted" opacity=".8"># one building per day</tspan></text>
+<g transform="translate(1016 102)">
+<circle r="43" fill="url(#halo)"/><path d="M4 -14 A15 15 0 1 0 14 6 A12 12 0 1 1 4 -14" fill="{t['moon']}"/>
+</g>
+<g text-anchor="end" font-size="17">
+<text x="1052" y="155" class="muted"><tspan class="highlight" font-weight="bold">{total:,}</tspan> contribution{'s' if total != 1 else ''} · last 365 days</text>
+<text x="1052" y="180" class="muted">busiest day <tspan fill="{t['type']}" font-weight="bold">{peak_day}</tspan> · {peak:,}</text>
+<text x="1052" y="205" class="muted">{days_text}</text>
+</g>"""]
+    for group in range(5):
+        stars = []
+        for _ in range(36):
+            x, y = rng.randint(42, 1050), rng.randint(64, 280)
+            if (x < 595 and y < 110) or (x > 678 and 135 < y < 230) or (x > 968 and y < 147):
                 continue
-            x, y = project(w, r)
-            n = counts[day]
-            if n == 0:
-                out.append(f'<use xlink:href="#base" x="{x:.1f}" y="{y:.1f}"/>')
-                continue
-            ratio = math.sqrt(n / peak)
-            height = round(12 + 77 * ratio)
-            color = min(4, math.ceil(4*ratio))
-            block = face(height, *palette[color])
-            delay = round(.7*w/n_weeks + r*.035, 2)
-            out.append(f'<g transform="translate({x:.1f} {y:.1f})"><title>{fmt(day)} · {n}</title>'
-                       f'<g class="bar" style="animation-delay:{delay}s">{block}</g></g>')
-    out.append('<text x="778" y="338" font-size="17" fill="#b4cfc5">Less</text>')
-    for i, (top, _, _) in enumerate(palette):
-        out.append(f'<rect x="{831+30*i}" y="321" width="21" height="19" rx="4" fill="{top}"/>')
-    out.append('<text x="987" y="338" font-size="17" fill="#b4cfc5">More</text>')
+            size = rng.choice([1, 1.25, 1.5, 2])
+            stars.append(f'M{x} {y}h{size}v{size}h-{size}z')
+        out.append(f'<path class="spark" style="animation-delay:-{group*1.34}s" opacity=".{group+3}" '
+                   f'fill="{t["lit"]}" d="{"".join(stars)}"/>')
+    # Predefine the low, unlit roofs so inactive plots use very little space.
+    out.append("<defs>")
+    for k, height in enumerate((2, 3, 5, 7, 12, 17)):
+        out.append(f'<g id="low{k}" opacity="{.52+.058*k}">{building(height,0,k,t)}</g>')
+    out.append("</defs>")
+    out.append(f'<path fill="{t["road"]}" d="M203 239l778 123-109 69L94 308z"/>')
+    out.append(f'<path d="M102 307l767 121" stroke="{t["rim"]}" opacity=".75" fill="none"/>')
+    out.append(f'<path class="lights" d="M105 307l764 121" stroke="{t["lit"]}" stroke-dasharray="4 3 2 204 4 2 2 174" stroke-width="1.7" fill="none"/>')
+    # Fine street edges divide the neighborhoods. Small lights travel on the avenue.
+    for row in (3, 6, 9):
+        x, y = project(0, row)
+        out.append(f'<path d="M{x:.1f} {y-5:.1f}l765 121" fill="none" stroke="{t["rim"]}" opacity=".42"/>')
+    for index, day in enumerate(dates):
+        row, col = divmod(index, 40)
+        x, y = project(col, row)
+        n = counts[day]
+        seed = day.toordinal()
+        if not n:
+            k = rng.choices(range(6), weights=(5,4,3,2,2,1))[0]
+            out.append(f'<use xlink:href="#low{k}" x="{x:.1f}" y="{y:.1f}"/>')
+            if k >= 3:
+                out.append(f'<path d="M{x+1:.1f} {y:.1f}l2 .32" opacity=".54" stroke="{t["rim"]}" stroke-width="1.3"/>')
+            continue
+        ratio = math.sqrt(n / peak)
+        height = round(34 + 110*ratio**.81)
+        level = min(4, math.ceil(ratio**.69 * 4))
+        face = building(height, level, seed%8, t)
+        delay = round(col*.015 + row*.03, 2)
+        out.append(f'<g transform="translate({x:.1f} {y:.1f})"><title>{fmt(day)} · {n}</title>'
+                   f'<g class="tower" style="animation-delay:{delay}s">{face}</g></g>')
+    out.append('<text x="25" y="427" class="muted" font-size="15">quiet</text>')
+    for i, color in enumerate(t["roofs"]):
+        out.append(f'<rect x="{84+i*17}" y="414" width="14" height="13" fill="{color}" rx="1.5"/>')
+    out.append('<text x="180" y="427" class="muted" font-size="15">skyscraper</text>')
     out.append('</svg>')
     return "\n".join(out) + "\n"
 
 
+def write_cities(counts):
+    charts = [(OUT, render(counts)), (OUT.with_name("city-blue.svg"), render(counts, "blue"))]
+    for _, content in charts:
+        ElementTree.fromstring(content)
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    for path, content in charts:
+        path.write_text(content, encoding="utf-8")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--3d", action="store_true", help="Render the isometric calendar (default).")
+    parser.add_argument("--3d", action="store_true", help="Draw the contribution city (default).")
     parser.parse_args()
-    content = render(github_calendar())
-    ElementTree.fromstring(content)
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(content, encoding="utf-8")
+    write_cities(github_calendar())

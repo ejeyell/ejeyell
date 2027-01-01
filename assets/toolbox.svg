@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="280" viewBox="0 0 1080 280" role="img" aria-labelledby="title desc">
+<title id="title">More languages and tools</title><desc id="desc">Web development, cloud and databases, design and development</desc>
+<style>text{font-family:'SFMono-Regular',Consolas,'Liberation Mono','DejaVu Sans Mono',monospace;fill:#e9faee}.sub{fill:#accfb6}.tag{fill:#4de48a}</style>
+<rect x="1" y="1" width="1078" height="278" rx="16" fill="#020a06" stroke="#174029" stroke-width="2"/>
+<text x="30" y="43" font-size="22" font-weight="600" class="tag">Web development</text>
+<text x="30" y="73" font-size="21" class="sub" style="font-family:'Segoe UI',Arial,'Liberation Sans',sans-serif">PHP, TypeScript, HTML, CSS, Node.js, Next.js, Laravel, Ant Design, Apache</text>
+<text x="30" y="127" font-size="22" font-weight="600" class="tag">Cloud and databases</text>
+<text x="30" y="157" font-size="21" class="sub" style="font-family:'Segoe UI',Arial,'Liberation Sans',sans-serif">Cloudflare, Google Cloud, MySQL, Firebase, Supabase</text>
+<text x="30" y="211" font-size="22" font-weight="600" class="tag">Design and development</text>
+<text x="30" y="241" font-size="21" class="sub" style="font-family:'Segoe UI',Arial,'Liberation Sans',sans-serif">VS Code, Figma, Sketch, Photoshop, Illustrator, After Effects, Premiere Pro, Arduino, Unity</text>
+</svg>

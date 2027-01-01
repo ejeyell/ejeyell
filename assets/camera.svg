@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="540" height="157" viewBox="0 0 540 157" role="img" aria-labelledby="title desc">
+<title id="title">AI Face Camera</title><desc id="desc">Windows builds and release notes.. Python</desc>
+<style>text{font-family:'SFMono-Regular',Consolas,'Liberation Mono','DejaVu Sans Mono',monospace;fill:#e9faee}.sub{fill:#accfb6}.tag{fill:#4de48a}</style>
+<rect x="1" y="1" width="538" height="155" rx="16" fill="#020a06" stroke="#174029" stroke-width="2"/>
+<g transform="translate(27 22)" fill="none" stroke="#4de48a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h5l2-4h8l2 4h5q2 0 2 2v13q0 2-2 2H3q-2 0-2-2V8q0-2 2-2Z"/><circle cx="14" cy="14" r="5"/></g>
+<text x="67" y="43" font-weight="700" font-size="24">AI Face Camera</text>
+<path d="M493 43l16-16m-14 0h14v14" fill="none" stroke="#69d98d" stroke-width="2.5"/>
+<text x="27" y="84" class="sub" font-size="19">Windows builds and release notes.</text>
+<circle cx="34" cy="122" r="5" fill="#48e58a"/>
+<text x="50" y="128" class="sub" font-size="17">Python</text>
+</svg>
