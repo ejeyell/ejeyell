@@ -1,8 +1,8 @@
 <img width="100%" alt="ejeyell · BSIT student at Bohol Island State University and aspiring developer" src="./assets/terminal.svg" />
 
-I'm **Jeyell Gallogo Elle**. I build desktop apps in Java and Python. I model props in Blender and use Luau to script how they work in Roblox Studio.
+I'm **Jeyell Gallogo Elle**. I build desktop apps in Java and Python, model props in Blender, and script them in Roblox Studio with Luau. My creative tools include Photoshop, Illustrator, Premiere Pro, and After Effects.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="./assets/dark/tools.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/tools.svg" /><img width="100%" src="./assets/tools.svg" alt="Linux, C, Java, Python, JavaScript, React, MySQL, Git, Blender and Roblox Studio" /></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="./assets/dark/tools.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/tools.svg" /><img width="100%" src="./assets/tools.svg" alt="Linux, C, Java, Python, JavaScript, React, MySQL, Git, Blender and Roblox Studio. Adobe Photoshop, Illustrator, Premiere Pro, After Effects, CapCut, OBS Studio, VS Code, Apache NetBeans, VirtualBox and Laragon." /></picture>
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="./assets/dark/contributions.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/contributions.svg" /><img width="100%" src="./assets/contributions.svg" alt="Contribution city for the last 365 days. Each building represents a day. Taller buildings show more contributions." /></picture>
 
