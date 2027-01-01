@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Generate a self-contained 3D contribution calendar for the profile README."""
+"""Generate the contribution city and daily squares for the profile README."""
 import argparse
+import base64
 import json
 import math
 import random
@@ -215,8 +216,86 @@ text{{font-family:'SFMono-Regular',Consolas,'Liberation Mono','DejaVu Sans Mono'
     return "\n".join(out) + "\n"
 
 
-def write_cities(counts):
-    charts = [(OUT, render(counts)), (OUT.parent / "dark" / OUT.name, render(counts, "dark"))]
+def calendar_banner(counts, theme, artwork):
+    """Place a seven-row contribution calendar beside the original WebP."""
+    dates = sorted(counts)[-365:]
+    month_total = sum(counts[d] for d in dates[-30:])
+    streak = 0
+    for d in reversed(dates):
+        if counts[d] == 0:
+            break
+        streak += 1
+    peak = max(counts[d] for d in dates)
+    # Calendar columns start on Sunday. The first and last may be partial.
+    offset = (dates[0].weekday() + 1) % 7
+    dark = theme == "dark"
+    ink, sub = ("#fafafa", "#cecdcc") if dark else ("#151515", "#4a4845")
+    paper = "#101011" if dark else "#f9f7f2"
+    shades = (["#383838", "#828282", "#acacac", "#d6d6d6", "#ffffff"] if dark else
+              ["#dedddb", "#969696", "#656565", "#383838", "#111111"])
+    period = f"{fmt(dates[0])} – {fmt(dates[-1])}"
+    unit = "contribution" if month_total == 1 else "contributions"
+    days = "day" if streak == 1 else "days"
+    out = [f"""<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1080" height="365" viewBox="0 0 1080 365" role="img" aria-labelledby="title desc">
+<title id="title">Contribution calendar · {period}</title>
+<desc id="desc">{month_total:,} {unit} in the last 30 days. Current streak of {streak} {days}. Each square represents one day, starting Sunday at the top.</desc>
+<defs>
+ <clipPath id="round"><rect width="1080" height="365" rx="17"/></clipPath>
+ <linearGradient id="fade">
+  <stop offset=".2" stop-color="{paper}" stop-opacity="0"/>
+  <stop offset=".295" stop-color="{paper}" stop-opacity=".12"/>
+  <stop offset=".42" stop-color="{paper}" stop-opacity=".94"/>
+  <stop offset=".7" stop-color="{paper}" stop-opacity=".99"/>
+  <stop offset=".85" stop-color="{paper}"/>
+ </linearGradient>
+ <rect id="tile" width="8.8" height="8.8" rx="1.6"/>
+</defs>
+<style>
+text{{font-family:'SFMono-Regular',Consolas,'Liberation Mono','DejaVu Sans Mono',monospace;fill:{ink}}}
+.label{{font-size:18px;fill:{sub}}} .caption{{font-size:16px;fill:{sub}}}
+.value{{font-size:43px;font-weight:700}} .unit{{font-size:20px;font-weight:500}}
+@media(prefers-reduced-motion:no-preference){{
+ .active{{animation:appear .48s ease-out backwards}}
+ @keyframes appear{{from{{opacity:.3}}to{{opacity:1}}}}
+}}
+</style>
+<g clip-path="url(#round)">
+<rect width="1080" height="365" fill="{paper}"/>
+<image x="-115" y="-4" width="1040" height="438.75" xlink:href="data:image/webp;base64,{artwork}"/>
+<rect width="1080" height="365" fill="url(#fade)"/>
+</g>
+<g transform="translate(449 0)">
+<text y="66" class="label">Last 30 days</text>
+<text y="115" class="value">{month_total:,}<tspan class="unit" dx="10">{unit}</tspan></text>
+<path d="M323 52v65" stroke="{sub}" stroke-opacity=".35"/>
+<text x="365" y="66" class="label">Current streak</text>
+<text x="365" y="115" class="value">{streak}<tspan class="unit" dx="10">{days}</tspan></text>"""]
+    last_label = -4
+    for i, day in enumerate(dates):
+        week, row = divmod(i + offset, 7)
+        x, y = week * 11, 186 + row * 11
+        if (day.day == 1 or (i == 0 and day.day <= 5)) and week - last_label >= 4 and week <= 50:
+            out.append(f'<text x="{x}" y="172" class="caption">{day:%b}</text>')
+            last_label = week
+        n = counts[day]
+        level = math.ceil(4 * math.sqrt(n / peak)) if n else 0
+        motion = f' class="active" style="animation-delay:{week*13}ms"' if n else ""
+        out.append(f'<use xlink:href="#tile" x="{x}" y="{y}" fill="{shades[level]}"{motion}/>')
+    out.append(f'<text y="308" class="caption">{period}</text>')
+    out.append('<text x="381" y="308" class="caption">Less</text>')
+    for i, color in enumerate(shades):
+        out.append(f'<rect x="{432+i*19}" y="295" rx="2" width="14" height="14" fill="{color}"/>')
+    out.append('<text x="542" y="308" class="caption">More</text></g></svg>')
+    return "\n".join(out) + "\n"
+
+
+def write_charts(counts):
+    artwork = base64.b64encode((OUT.parent / "sunlight.webp").read_bytes()).decode("ascii")
+    charts = []
+    for theme in ("light", "dark"):
+        folder = OUT.parent if theme == "light" else OUT.parent / "dark"
+        charts.append((folder / OUT.name, render(counts, theme)))
+        charts.append((folder / "calendar.svg", calendar_banner(counts, theme, artwork)))
     for _, content in charts:
         ElementTree.fromstring(content)
     for path, content in charts:
@@ -228,4 +307,4 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--3d", action="store_true", help="Draw the contribution city (default).")
     parser.parse_args()
-    write_cities(github_calendar())
+    write_charts(github_calendar())
