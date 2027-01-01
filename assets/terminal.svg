@@ -32,7 +32,7 @@ text{font-family:'SFMono-Regular','Cascadia Mono',Consolas,'Liberation Mono','De
  <g transform="translate(60 0)"><text clip-path="url(#typing)" textLength="87" lengthAdjust="spacingAndGlyphs">whoami</text>
  <g class="caret"><rect class="blink" x="90" y="-19" width="12" height="22"/></g></g>
 </g>
-<text x="47" y="191" fill="#ffffff" font-size="93" font-weight="700" letter-spacing="-4"><tspan fill="#c2c2c2">@</tspan>ejeyell</text>
+<text x="47" y="191" fill="#ffffff" font-size="93" font-weight="700" letter-spacing="-4"><tspan fill="#c2c2c2"></tspan>ejeyell</text>
 <text x="55" y="258" fill="#fafafa" font-weight="600" font-size="24">BSIT student <tspan fill="#a6a6a6">/</tspan> Aspiring developer</text>
 <text x="55" y="297" fill="#cecece" font-size="22">Bohol Island State University</text>
 </g>
