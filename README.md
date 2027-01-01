@@ -14,6 +14,26 @@ I'm **Jeyell Gallogo Elle**. I build desktop apps in Java and Python. I model pr
 </details>
 
 <!-- contribution-years:start -->
+<details name="ejeyell-calendar">
+<summary><code>2027</code> · 12 contributions</summary>
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="./assets/dark/years/2027.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/years/2027.svg" /><img width="100%" src="./assets/years/2027.svg" alt="2027 contribution calendar · 12 contributions and longest streak" /></picture>
+
+</details>
+
+<details name="ejeyell-calendar">
+<summary><code>2026</code> · 94 contributions</summary>
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="./assets/dark/years/2026.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/years/2026.svg" /><img width="100%" src="./assets/years/2026.svg" alt="2026 contribution calendar · 94 contributions and longest streak" /></picture>
+
+</details>
+
+<details name="ejeyell-calendar">
+<summary><code>2025</code> · 1 contribution</summary>
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="./assets/dark/years/2025.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/years/2025.svg" /><img width="100%" src="./assets/years/2025.svg" alt="2025 contribution calendar · 1 contribution and longest streak" /></picture>
+
+</details>
 <!-- contribution-years:end -->
 
 <p align="center"><a href="https://github.com/ejeyell/AI-F-Downloads"><img align="middle" width="100%" src="./assets/projects/camera.svg" alt="Projects · AI Face Camera · Python · Windows builds and release notes" /></a><a href="https://github.com/ejeyell/Orilla-Dental-Clinic-WebBAse"><img align="middle" width="100%" src="./assets/projects/clinic.svg" alt="Orilla Dental Clinic · HTML · Web interface for my BSIT capstone" /></a></p>
