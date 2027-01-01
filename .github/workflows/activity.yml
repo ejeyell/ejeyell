@@ -29,12 +29,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 activity.py --3d
-      - name: Commit the charts only if they changed
+      - name: Update charts and calendar selectors when changed
         run: |
           git add -- assets/contributions.svg assets/dark/contributions.svg
           git add -- assets/calendar.svg assets/dark/calendar.svg
+          git add -- assets/years/*.svg assets/dark/years/*.svg README.md
           if git diff --cached --quiet; then exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Refresh the light and dark cities and calendars"
+          git commit -m "Refresh the contribution city and yearly calendars"
           git push origin HEAD:main

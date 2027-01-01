@@ -8,14 +8,16 @@ import random
 import os
 import time
 import urllib.request
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 from xml.etree import ElementTree
 
 OUT = Path(__file__).resolve().parent / "assets" / "contributions.svg"
-QUERY = """query Profile($login: String!) {
+QUERY = """query Profile($login: String!, $from: DateTime, $to: DateTime) {
   user(login: $login) {
-    contributionsCollection {
+    createdAt
+    contributionsCollection(from: $from, to: $to) {
+      contributionYears
       contributionCalendar {
         weeks { contributionDays { date contributionCount } }
       }
@@ -24,12 +26,15 @@ QUERY = """query Profile($login: String!) {
 }"""
 
 
-def github_calendar():
+def github_calendar(start=None, end=None):
     """Request only aggregate daily counts. No private repository access needed."""
     login = os.environ.get("GITHUB_REPOSITORY_OWNER", "ejeyell")
+    variables = {"login": login}
+    if start is not None:
+        variables.update({"from": f"{start}T00:00:00Z", "to": f"{end}T23:59:59Z"})
     req = urllib.request.Request(
         "https://api.github.com/graphql",
-        data=json.dumps({"query": QUERY, "variables": {"login": login}}).encode(),
+        data=json.dumps({"query": QUERY, "variables": variables}).encode(),
         headers={"Authorization": "Bearer " + os.environ["GH_TOKEN"],
                  "Content-Type": "application/json", "User-Agent": "profile-calendar"},
     )
@@ -39,17 +44,48 @@ def github_calendar():
                 body = json.load(response)
             if body.get("errors"):
                 raise RuntimeError("GitHub calendar query failed: " + body["errors"][0]["message"])
-            data = body["data"]["user"]["contributionsCollection"]["contributionCalendar"]
+            user = body["data"]["user"]
+            collection = user["contributionsCollection"]
+            data = collection["contributionCalendar"]
             days = [d for w in data["weeks"] for d in w["contributionDays"]]
             counts = {date.fromisoformat(d["date"]): d["contributionCount"] for d in days}
-            if len(counts) != len(days) or not 365 <= len(counts) <= 373:
+            if len(counts) != len(days) or not counts:
                 raise ValueError("Unexpected calendar size. Preserving the last good chart.")
-            return counts
+            if start is None:
+                if not 365 <= len(counts) <= 373:
+                    raise ValueError("Incomplete rolling calendar.")
+                first = min([int(user["createdAt"][:4]), *collection["contributionYears"]])
+                return counts, first
+            period = {d: n for d, n in counts.items() if start <= d <= end}
+            if len(period) != (end-start).days + 1:
+                raise ValueError(f"Incomplete calendar for {start} through {end}.")
+            return period
         except (OSError, ValueError, RuntimeError) as error:
             if attempt == 2:
                 raise
             print(f"Calendar temporarily unavailable ({error}). Retrying.")
             time.sleep(5 * (attempt + 1))
+
+
+def calendar_years(rolling, first):
+    """Reuse the rolling query where possible and keep requests within 365 days."""
+    today = max(rolling)
+    years = {}
+    for year in range(today.year, first - 1, -1):
+        start = date(year, 1, 1)
+        end = min(date(year, 12, 31), today)
+        if min(rolling) <= start:
+            counts = {d: n for d, n in rolling.items() if start <= d <= end}
+        elif (end - start).days >= 365:
+            mid = date(year, 7, 1)
+            counts = github_calendar(start, mid - timedelta(days=1))
+            counts.update(github_calendar(mid, end))
+        else:
+            counts = github_calendar(start, end)
+        if len(counts) != (end - start).days + 1 or any(type(n) is not int or n < 0 for n in counts.values()):
+            raise ValueError(f"Invalid calendar for {year}.")
+        years[year] = counts
+    return years
 
 
 def fmt(day):
@@ -216,15 +252,18 @@ text{{font-family:'SFMono-Regular',Consolas,'Liberation Mono','DejaVu Sans Mono'
     return "\n".join(out) + "\n"
 
 
-def calendar_banner(counts, theme, artwork):
+def calendar_banner(counts, theme, artwork, year=None):
     """Place a seven-row contribution calendar beside the original WebP."""
-    dates = sorted(counts)[-365:]
-    month_total = sum(counts[d] for d in dates[-30:])
-    streak = 0
-    for d in reversed(dates):
-        if counts[d] == 0:
-            break
-        streak += 1
+    dates = sorted(counts) if year else sorted(counts)[-365:]
+    total = sum(counts[d] for d in (dates if year else dates[-30:]))
+    run = longest = 0
+    for d in dates:
+        run = run + 1 if counts[d] else 0
+        longest = max(longest, run)
+    streak = longest if year else run
+    metric = f"{year} total" if year else "Last 30 days"
+    streak_label = "Longest streak" if year else "Current streak"
+    interval = f"in {year}" if year else "in the last 30 days"
     peak = max(counts[d] for d in dates)
     # Calendar columns start on Sunday. The first and last may be partial.
     offset = (dates[0].weekday() + 1) % 7
@@ -234,11 +273,11 @@ def calendar_banner(counts, theme, artwork):
     shades = (["#383838", "#828282", "#acacac", "#d6d6d6", "#ffffff"] if dark else
               ["#dedddb", "#969696", "#656565", "#383838", "#111111"])
     period = f"{fmt(dates[0])} – {fmt(dates[-1])}"
-    unit = "contribution" if month_total == 1 else "contributions"
+    unit = "contribution" if total == 1 else "contributions"
     days = "day" if streak == 1 else "days"
     out = [f"""<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1080" height="365" viewBox="0 0 1080 365" role="img" aria-labelledby="title desc">
 <title id="title">Contribution calendar · {period}</title>
-<desc id="desc">{month_total:,} {unit} in the last 30 days. Current streak of {streak} {days}. Each square represents one day, starting Sunday at the top.</desc>
+<desc id="desc">{total:,} {unit} {interval}. {streak_label} of {streak} {days}. Each square represents one day, starting Sunday at the top.</desc>
 <defs>
  <clipPath id="round"><rect width="1080" height="365" rx="17"/></clipPath>
  <linearGradient id="fade">
@@ -265,18 +304,25 @@ text{{font-family:'SFMono-Regular',Consolas,'Liberation Mono','DejaVu Sans Mono'
 <rect width="1080" height="365" fill="url(#fade)"/>
 </g>
 <g transform="translate(449 0)">
-<text y="66" class="label">Last 30 days</text>
-<text y="115" class="value">{month_total:,}<tspan class="unit" dx="10">{unit}</tspan></text>
+<text y="66" class="label">{metric}</text>
+<text y="115" class="value">{total:,}<tspan class="unit" dx="10">{unit}</tspan></text>
 <path d="M323 52v65" stroke="{sub}" stroke-opacity=".35"/>
-<text x="365" y="66" class="label">Current streak</text>
+<text x="365" y="66" class="label">{streak_label}</text>
 <text x="365" y="115" class="value">{streak}<tspan class="unit" dx="10">{days}</tspan></text>"""]
     last_label = -4
+    if year:
+        # Hollow squares reserve the rest of this year without counting future days.
+        remaining = (date(year, 12, 31) - dates[-1]).days
+        dates.extend([dates[-1] + timedelta(days=i+1) for i in range(remaining)])
     for i, day in enumerate(dates):
         week, row = divmod(i + offset, 7)
         x, y = week * 11, 186 + row * 11
         if (day.day == 1 or (i == 0 and day.day <= 5)) and week - last_label >= 4 and week <= 50:
             out.append(f'<text x="{x}" y="172" class="caption">{day:%b}</text>')
             last_label = week
+        if day not in counts:
+            out.append(f'<use xlink:href="#tile" x="{x}" y="{y}" fill="none" stroke="{shades[0]}" stroke-width="1"/>')
+            continue
         n = counts[day]
         level = math.ceil(4 * math.sqrt(n / peak)) if n else 0
         motion = f' class="active" style="animation-delay:{week*13}ms"' if n else ""
@@ -289,22 +335,47 @@ text{{font-family:'SFMono-Regular',Consolas,'Liberation Mono','DejaVu Sans Mono'
     return "\n".join(out) + "\n"
 
 
-def write_charts(counts):
+def year_choices(readme, years):
+    """Update only the year controls, preserving any hand-written profile edits."""
+    start, end = "<!-- contribution-years:start -->", "<!-- contribution-years:end -->"
+    if readme.count(start) != 1 or readme.count(end) != 1 or readme.index(start) > readme.index(end):
+        raise ValueError("Missing or ambiguous year markers in README.md.")
+    controls = []
+    for year in sorted(years, reverse=True):
+        total = sum(years[year].values())
+        summary = f"{total:,} contribution{'s' if total != 1 else ''}"
+        image = f"years/{year}.svg"
+        controls.append(f"""<details name="ejeyell-calendar">
+<summary><code>{year}</code> · {summary}</summary>
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="./assets/dark/{image}" /><source media="(prefers-color-scheme: light)" srcset="./assets/{image}" /><img width="100%" src="./assets/{image}" alt="{year} contribution calendar · {summary} and longest streak" /></picture>
+
+</details>""")
+    return readme.split(start)[0] + start + "\n" + "\n\n".join(controls) + "\n" + end + readme.split(end)[1]
+
+
+def write_charts(counts, years):
     artwork = base64.b64encode((OUT.parent / "sunlight.webp").read_bytes()).decode("ascii")
     charts = []
     for theme in ("light", "dark"):
         folder = OUT.parent if theme == "light" else OUT.parent / "dark"
         charts.append((folder / OUT.name, render(counts, theme)))
         charts.append((folder / "calendar.svg", calendar_banner(counts, theme, artwork)))
+        for year, days in years.items():
+            charts.append((folder / "years" / f"{year}.svg", calendar_banner(days, theme, artwork, year)))
+    readme = OUT.parent.parent / "README.md"
+    updated = year_choices(readme.read_text(encoding="utf-8"), years)
     for _, content in charts:
         ElementTree.fromstring(content)
     for path, content in charts:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content, encoding="utf-8")
+    readme.write_text(updated, encoding="utf-8")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--3d", action="store_true", help="Draw the contribution city (default).")
     parser.parse_args()
-    write_charts(github_calendar())
+    recent, first_year = github_calendar()
+    write_charts(recent, calendar_years(recent, first_year))
