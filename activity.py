@@ -252,8 +252,37 @@ text{{font-family:'SFMono-Regular',Consolas,'Liberation Mono','DejaVu Sans Mono'
     return "\n".join(out) + "\n"
 
 
+# The portrait continues from the main image into the left edge of the tab row.
+# GitHub renders each link in the row as a normal, keyboard-accessible anchor.
+PALETTES = {
+    "light": ("#eff5fa", "#101e2c", "#3f5368", "#193b59", "#ffffff", "#c4d4e1",
+              ["#d4dfe8", "#8795a2", "#586674", "#263744", "#101820"]),
+    "dark": ("#061625", "#f3f9ff", "#b7c9da", "#c7e9ff", "#061625", "#334e65",
+             ["#243747", "#72818f", "#a4b0ba", "#d5dce3", "#ffffff"]),
+}
+FONT = "'SFMono-Regular',Consolas,'Liberation Mono','DejaVu Sans Mono',monospace"
+
+
+def background(theme, artwork):
+    paper = PALETTES[theme][0]
+    return f"""<defs>
+ <clipPath id="round"><rect width="1080" height="365" rx="17"/></clipPath>
+ <linearGradient id="fade">
+  <stop offset=".235" stop-color="{paper}" stop-opacity="0"/>
+  <stop offset=".305" stop-color="{paper}" stop-opacity=".1"/>
+  <stop offset=".373" stop-color="{paper}" stop-opacity=".78"/>
+  <stop offset=".40" stop-color="{paper}"/>
+ </linearGradient>
+</defs>
+<g clip-path="url(#round)">
+<rect width="1080" height="365" fill="{paper}"/>
+<image x="-59" y="-1" width="992" height="418.5" xlink:href="data:image/webp;base64,{artwork}"/>
+<rect width="1080" height="365" fill="url(#fade)"/>
+</g>"""
+
+
 def calendar_banner(counts, theme, artwork, year=None):
-    """Place a seven-row contribution calendar beside the original WebP."""
+    """Render the selected calendar above its linked tabs."""
     dates = sorted(counts) if year else sorted(counts)[-365:]
     total = sum(counts[d] for d in (dates if year else dates[-30:]))
     run = longest = 0
@@ -265,60 +294,41 @@ def calendar_banner(counts, theme, artwork, year=None):
     streak_label = "Longest streak" if year else "Current streak"
     interval = f"in {year}" if year else "in the last 30 days"
     peak = max(counts[d] for d in dates)
-    # Calendar columns start on Sunday. The first and last may be partial.
     offset = (dates[0].weekday() + 1) % 7
-    dark = theme == "dark"
-    ink, sub = ("#fafafa", "#cecdcc") if dark else ("#151515", "#4a4845")
-    paper = "#101011" if dark else "#f9f7f2"
-    shades = (["#383838", "#828282", "#acacac", "#d6d6d6", "#ffffff"] if dark else
-              ["#dedddb", "#969696", "#656565", "#383838", "#111111"])
-    period = f"{fmt(dates[0])} – {fmt(dates[-1])}"
+    _, ink, sub, _, _, _, shades = PALETTES[theme]
+    period = f"{fmt(dates[0])} – {fmt(dates[-1])}" if dates[0] != dates[-1] else fmt(dates[0])
     unit = "contribution" if total == 1 else "contributions"
     days = "day" if streak == 1 else "days"
-    out = [f"""<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1080" height="365" viewBox="0 0 1080 365" role="img" aria-labelledby="title desc">
+    out = [f"""<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1080" height="278" viewBox="0 0 1080 278" role="img" aria-labelledby="title desc">
 <title id="title">Contribution calendar · {period}</title>
 <desc id="desc">{total:,} {unit} {interval}. {streak_label} of {streak} {days}. Each square represents one day, starting Sunday at the top.</desc>
-<defs>
- <clipPath id="round"><rect width="1080" height="365" rx="17"/></clipPath>
- <linearGradient id="fade">
-  <stop offset=".2" stop-color="{paper}" stop-opacity="0"/>
-  <stop offset=".295" stop-color="{paper}" stop-opacity=".12"/>
-  <stop offset=".42" stop-color="{paper}" stop-opacity=".94"/>
-  <stop offset=".7" stop-color="{paper}" stop-opacity=".99"/>
-  <stop offset=".85" stop-color="{paper}"/>
- </linearGradient>
- <rect id="tile" width="8.8" height="8.8" rx="1.6"/>
-</defs>
+<defs><rect id="tile" width="8.8" height="8.8" rx="1.6"/></defs>
 <style>
-text{{font-family:'SFMono-Regular',Consolas,'Liberation Mono','DejaVu Sans Mono',monospace;fill:{ink}}}
+text{{font-family:{FONT};fill:{ink}}}
 .label{{font-size:18px;fill:{sub}}} .caption{{font-size:16px;fill:{sub}}}
-.value{{font-size:43px;font-weight:700}} .unit{{font-size:20px;font-weight:500}}
+.value{{font-size:41px;font-weight:700}} .unit{{font-size:20px;font-weight:500}}
 @media(prefers-reduced-motion:no-preference){{
  .active{{animation:appear .48s ease-out backwards}}
- @keyframes appear{{from{{opacity:.3}}to{{opacity:1}}}}
+ @keyframes appear{{from{{opacity:.45}}to{{opacity:1}}}}
 }}
 </style>
-<g clip-path="url(#round)">
-<rect width="1080" height="365" fill="{paper}"/>
-<image x="-115" y="-4" width="1040" height="438.75" xlink:href="data:image/webp;base64,{artwork}"/>
-<rect width="1080" height="365" fill="url(#fade)"/>
-</g>
+{background(theme, artwork)}
 <g transform="translate(449 0)">
-<text y="66" class="label">{metric}</text>
-<text y="115" class="value">{total:,}<tspan class="unit" dx="10">{unit}</tspan></text>
-<path d="M323 52v65" stroke="{sub}" stroke-opacity=".35"/>
-<text x="365" y="66" class="label">{streak_label}</text>
-<text x="365" y="115" class="value">{streak}<tspan class="unit" dx="10">{days}</tspan></text>"""]
+<text y="49" class="label">{metric}</text>
+<text y="96" class="value">{total:,}<tspan class="unit" dx="10">{unit}</tspan></text>
+<path d="M323 35v63" stroke="{sub}" stroke-opacity=".35"/>
+<text x="365" y="49" class="label">{streak_label}</text>
+<text x="365" y="96" class="value">{streak}<tspan class="unit" dx="10">{days}</tspan></text>"""]
     last_label = -4
     if year:
-        # Hollow squares reserve the rest of this year without counting future days.
-        remaining = (date(year, 12, 31) - dates[-1]).days
-        dates.extend([dates[-1] + timedelta(days=i+1) for i in range(remaining)])
+        # Reserve future dates with hollow squares that do not count as quiet days.
+        last = dates[-1]
+        dates.extend(last + timedelta(days=i+1) for i in range((date(year, 12, 31) - last).days))
     for i, day in enumerate(dates):
         week, row = divmod(i + offset, 7)
-        x, y = week * 11, 186 + row * 11
+        x, y = week * 11, 150 + row * 11
         if (day.day == 1 or (i == 0 and day.day <= 5)) and week - last_label >= 4 and week <= 50:
-            out.append(f'<text x="{x}" y="172" class="caption">{day:%b}</text>')
+            out.append(f'<text x="{x}" y="137" class="caption">{day:%b}</text>')
             last_label = week
         if day not in counts:
             out.append(f'<use xlink:href="#tile" x="{x}" y="{y}" fill="none" stroke="{shades[0]}" stroke-width="1"/>')
@@ -327,40 +337,103 @@ text{{font-family:'SFMono-Regular',Consolas,'Liberation Mono','DejaVu Sans Mono'
         level = math.ceil(4 * math.sqrt(n / peak)) if n else 0
         motion = f' class="active" style="animation-delay:{week*13}ms"' if n else ""
         out.append(f'<use xlink:href="#tile" x="{x}" y="{y}" fill="{shades[level]}"{motion}/>')
-    out.append(f'<text y="308" class="caption">{period}</text>')
-    out.append('<text x="381" y="308" class="caption">Less</text>')
+    out.append(f'<text y="260" class="caption">{period}</text>')
+    out.append('<text x="381" y="260" class="caption">Less</text>')
     for i, color in enumerate(shades):
-        out.append(f'<rect x="{432+i*19}" y="295" rx="2" width="14" height="14" fill="{color}"/>')
-    out.append('<text x="542" y="308" class="caption">More</text></g></svg>')
+        out.append(f'<rect x="{432+i*19}" y="247" rx="2" width="14" height="14" fill="{color}"/>')
+    out.append('<text x="542" y="260" class="caption">More</text></g></svg>')
     return "\n".join(out) + "\n"
 
 
+def tabs(years):
+    """Integer widths fill the remaining 60% on a single line, even on mobile."""
+    recent = sorted(years, reverse=True)[:4]
+    items = ["recent", *recent]
+    year_width = min(14, 42 // len(recent))
+    for i, key in enumerate(items):
+        width = (56 - year_width * len(recent)) if i == 0 else year_width
+        yield key, width, i == len(items)-1
+
+
+def tab_svg(theme, key, width, last, selected):
+    paper, ink, sub, accent, inverse, border, _ = PALETTES[theme]
+    label = "365 days" if key == "recent" else key
+    w = width * 10.8
+    full = w + (43.2 if last else 0)
+    fill, stroke, color = (accent, accent, inverse) if selected else (paper, border, ink)
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{full:g}" height="87" viewBox="0 0 {full:g} 87">
+<title>{label}</title>
+<rect x="-18" y="-18" width="{full+18:g}" height="105" rx="{17 if last else 0}" fill="{paper}"/>
+<rect x="17" y="11" width="{w-20:g}" height="44" rx="9" fill="{fill}" stroke="{stroke}" stroke-width="1.5"/>
+<text x="{w/2+7:g}" y="40" text-anchor="middle" font-family="{FONT}" font-size="21" font-weight="600" fill="{color}">{label}</text>
+</svg>
+"""
+
+
+def picture(path, width, alt):
+    return (f'<picture><source media="(prefers-color-scheme: dark)" srcset="./assets/dark/{path}" />'
+            f'<source media="(prefers-color-scheme: light)" srcset="./assets/{path}" />'
+            f'<img align="middle" width="{width}%" src="./assets/{path}" alt="{alt}" /></picture>')
+
+
+def panel(years, active, alt):
+    path = "calendar.svg" if active == "recent" else f"years/{active}.svg"
+    # GitHub namespaces user-defined anchor names with "user-content-".
+    pieces = [f'<a name="ej-calendar-{active}"></a>', picture(path, 100, alt),
+              picture("tabs/portrait.svg", 40, "")]
+    for key, width, last in tabs(years):
+        suffix = "-selected" if key == active else ""
+        name = "Last 365 days" if key == "recent" else str(key)
+        tab = picture(f"tabs/{key}{suffix}.svg", width + (4 if last else 0), name)
+        pieces.append(f'<a href="#user-content-ej-calendar-{key}">{tab}</a>')
+    # Inline image whitespace would cause the final button to wrap.
+    return '<p align="center">' + "".join(pieces) + '</p>'
+
+
 def year_choices(readme, years):
-    """Update only the year controls, preserving any hand-written profile edits."""
+    """Keep standard disclosure controls available as a fallback for older readers."""
     start, end = "<!-- contribution-years:start -->", "<!-- contribution-years:end -->"
     if readme.count(start) != 1 or readme.count(end) != 1 or readme.index(start) > readme.index(end):
         raise ValueError("Missing or ambiguous year markers in README.md.")
-    controls = []
+    main = panel(years, "recent", "Daily contributions over the last 365 days, 30-day total and current streak")
+    controls = [f"""<details name="ejeyell-calendar" open>
+<summary><code>~/calendar</code> · Last 365 days</summary>
+
+{main}
+
+</details>
+
+<details name="ejeyell-calendar">
+<summary><code>~/history</code> · Yearly contributions</summary>
+"""]
     for year in sorted(years, reverse=True):
         total = sum(years[year].values())
         summary = f"{total:,} contribution{'s' if total != 1 else ''}"
-        image = f"years/{year}.svg"
-        controls.append(f"""<details name="ejeyell-calendar">
+        annual = panel(years, year, f"{year} contribution calendar · {summary} and longest streak")
+        controls.append(f"""<details name="ejeyell-year">
 <summary><code>{year}</code> · {summary}</summary>
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="./assets/dark/{image}" /><source media="(prefers-color-scheme: light)" srcset="./assets/{image}" /><img width="100%" src="./assets/{image}" alt="{year} contribution calendar · {summary} and longest streak" /></picture>
+{annual}
 
 </details>""")
+    controls.append("</details>")
     return readme.split(start)[0] + start + "\n" + "\n\n".join(controls) + "\n" + end + readme.split(end)[1]
 
 
 def write_charts(counts, years):
-    artwork = base64.b64encode((OUT.parent / "sunlight.webp").read_bytes()).decode("ascii")
+    artwork = base64.b64encode((OUT.parent / "blue.webp").read_bytes()).decode("ascii")
     charts = []
     for theme in ("light", "dark"):
         folder = OUT.parent if theme == "light" else OUT.parent / "dark"
         charts.append((folder / OUT.name, render(counts, theme)))
         charts.append((folder / "calendar.svg", calendar_banner(counts, theme, artwork)))
+        portrait = ('<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
+                    'width="432" height="87" viewBox="0 278 432 87">' + background(theme, artwork) + '</svg>\n')
+        charts.append((folder / "tabs/portrait.svg", portrait))
+        for key, width, last in tabs(years):
+            for selected in (False, True):
+                path = f"tabs/{key}{'-selected' if selected else ''}.svg"
+                charts.append((folder / path, tab_svg(theme, key, width, last, selected)))
         for year, days in years.items():
             charts.append((folder / "years" / f"{year}.svg", calendar_banner(days, theme, artwork, year)))
     readme = OUT.parent.parent / "README.md"

@@ -6,6 +6,7 @@ I'm **Jeyell Gallogo Elle**. I build desktop apps in Java and Python. I model pr
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="./assets/dark/contributions.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/contributions.svg" /><img width="100%" src="./assets/contributions.svg" alt="Contribution city for the last 365 days. Each building represents a day. Taller buildings show more contributions." /></picture>
 
+<!-- contribution-years:start -->
 <details name="ejeyell-calendar" open>
 <summary><code>~/calendar</code> · Last 365 days</summary>
 
@@ -13,7 +14,6 @@ I'm **Jeyell Gallogo Elle**. I build desktop apps in Java and Python. I model pr
 
 </details>
 
-<!-- contribution-years:start -->
 <details name="ejeyell-calendar">
 <summary><code>2027</code> · 12 contributions</summary>
 
@@ -36,7 +36,7 @@ I'm **Jeyell Gallogo Elle**. I build desktop apps in Java and Python. I model pr
 </details>
 <!-- contribution-years:end -->
 
-<p align="center"><a href="https://github.com/ejeyell/AI-F-Downloads"><img align="middle" width="100%" src="./assets/projects/camera.svg" alt="Projects · AI Face Camera · Python · Windows builds and release notes" /></a><a href="https://github.com/ejeyell/Orilla-Dental-Clinic-WebBAse"><img align="middle" width="100%" src="./assets/projects/clinic.svg" alt="Orilla Dental Clinic · HTML · Web interface for my BSIT capstone" /></a></p>
+<p align="center"><a href="https://github.com/ejeyell/AI-F-Downloads"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/dark/camera.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/camera.svg" /><img width="50%" src="./assets/camera.svg" alt="AI Face Camera · Python · Windows builds and release notes." /></picture></a><a href="https://github.com/ejeyell/Orilla-Dental-Clinic-WebBAse"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/dark/clinic.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/clinic.svg" /><img width="50%" src="./assets/clinic.svg" alt="Orilla Dental Clinic · HTML · Web interface for my BSIT capstone." /></picture></a></p>
 
 <details>
 <summary><code>~/toolbox</code> · More languages and tools</summary>
