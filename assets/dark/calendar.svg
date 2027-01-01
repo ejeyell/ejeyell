@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1080" height="365" viewBox="0 0 1080 365" role="img" aria-labelledby="title desc">
 <title id="title">Contribution calendar · Jan 2, 2026 – Jan 1, 2027</title>
-<desc id="desc">50 contributions in the last 30 days. Current streak of 6 days. Each square represents one day, starting Sunday at the top.</desc>
+<desc id="desc">54 contributions in the last 30 days. Current streak of 6 days. Each square represents one day, starting Sunday at the top.</desc>
 <defs>
  <clipPath id="round"><rect width="1080" height="365" rx="17"/></clipPath>
  <linearGradient id="fade">
@@ -28,7 +28,7 @@ text{font-family:'SFMono-Regular',Consolas,'Liberation Mono','DejaVu Sans Mono',
 </g>
 <g transform="translate(449 0)">
 <text y="66" class="label">Last 30 days</text>
-<text y="115" class="value">50<tspan class="unit" dx="10">contributions</tspan></text>
+<text y="115" class="value">54<tspan class="unit" dx="10">contributions</tspan></text>
 <path d="M323 52v65" stroke="#cecdcc" stroke-opacity=".35"/>
 <text x="365" y="66" class="label">Current streak</text>
 <text x="365" y="115" class="value">6<tspan class="unit" dx="10">days</tspan></text>
@@ -408,7 +408,7 @@ text{font-family:'SFMono-Regular',Consolas,'Liberation Mono','DejaVu Sans Mono',
 <use xlink:href="#tile" x="572" y="208" fill="#acacac" class="active" style="animation-delay:676ms"/>
 <use xlink:href="#tile" x="572" y="219" fill="#acacac" class="active" style="animation-delay:676ms"/>
 <use xlink:href="#tile" x="572" y="230" fill="#acacac" class="active" style="animation-delay:676ms"/>
-<use xlink:href="#tile" x="572" y="241" fill="#acacac" class="active" style="animation-delay:676ms"/>
+<use xlink:href="#tile" x="572" y="241" fill="#d6d6d6" class="active" style="animation-delay:676ms"/>
 <text y="308" class="caption">Jan 2, 2026 – Jan 1, 2027</text>
 <text x="381" y="308" class="caption">Less</text>
 <rect x="432" y="295" rx="2" width="14" height="14" fill="#383838"/>
