@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1080" height="418" viewBox="0 0 1080 418" role="img" aria-labelledby="title desc">
-<title id="title">GitHub activity · 99 contributions</title>
+<title id="title">GitHub activity · 100 contributions</title>
 <desc id="desc">Dec 28, 2025 – Jan 1, 2027. 11 active days · Best streak 6d. Each block represents one day. Taller and brighter blocks show more contributions. Peak daily count was 33.</desc>
 <defs>
  <radialGradient id="bg" cx="78%" cy="55%" r="65%"><stop stop-color="#0b2521"/><stop offset="1" stop-color="#070f12"/></radialGradient>
@@ -14,7 +14,7 @@ text{font-family:'SFMono-Regular',Consolas,'Liberation Mono','DejaVu Sans Mono',
 </style>
 <rect x="1" y="1" width="1078" height="416" rx="18" fill="url(#bg)" stroke="#264838" stroke-width="2"/>
 <text x="44" y="46" font-size="23" fill="#e3f5eb" font-weight="600"><tspan fill="#54f6a0">~</tspan><tspan fill="#7de3e2">/profile</tspan> $ ./activity.py --3d</text>
-<text x="43" y="99" font-size="42" font-weight="bold" fill="#e6fff1"><tspan fill="#5cffab">99</tspan> contributions</text>
+<text x="43" y="99" font-size="42" font-weight="bold" fill="#e6fff1"><tspan fill="#5cffab">100</tspan> contributions</text>
 <text x="46" y="136" font-size="21" fill="#b3cfc4">11 active days · Best streak 6d</text>
 <text x="1036" y="378" font-size="19" text-anchor="end" fill="#a7c4ba">Dec 28, 2025 – Jan 1, 2027</text>
 <text x="140.6" y="389.3" fill="#9dbeb2" font-size="17">Jan</text>
@@ -294,7 +294,7 @@ text{font-family:'SFMono-Regular',Consolas,'Liberation Mono','DejaVu Sans Mono',
 <use xlink:href="#base" x="127.3" y="326.4"/>
 <use xlink:href="#base" x="110.1" y="328.7"/>
 <use xlink:href="#base" x="93.0" y="331.0"/>
-<g transform="translate(996.9 222.8)"><title>Jan 1, 2027 · 5</title><g class="bar" style="animation-delay:0.86s"><path fill="#08744e" d="M0 0v-42l11.7 10.35v42z"/><path fill="#10a466" d="M11.7 10.35v-42l15.42 -2.07v42z"/><path fill="#26dd88" stroke="#26dd88" stroke-width=".35" d="M0 -42l15.42 -2.07 11.7 10.35 -15.42 2.07z"/></g></g>
+<g transform="translate(996.9 222.8)"><title>Jan 1, 2027 · 6</title><g class="bar" style="animation-delay:0.86s"><path fill="#08744e" d="M0 0v-45l11.7 10.35v45z"/><path fill="#10a466" d="M11.7 10.35v-45l15.42 -2.07v45z"/><path fill="#26dd88" stroke="#26dd88" stroke-width=".35" d="M0 -45l15.42 -2.07 11.7 10.35 -15.42 2.07z"/></g></g>
 <use xlink:href="#base" x="979.7" y="225.1"/>
 <use xlink:href="#base" x="962.6" y="227.4"/>
 <use xlink:href="#base" x="945.5" y="229.7"/>
