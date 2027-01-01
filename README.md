@@ -1,4 +1,4 @@
-<img width="100%" alt="@ejeyell · BSIT student at Bohol Island State University and aspiring developer" src="./assets/terminal.svg" />
+<img width="100%" alt="ejeyell · BSIT student at Bohol Island State University and aspiring developer" src="./assets/terminal.svg" />
 
 I'm **Jeyell Gallogo Elle**. I build desktop apps in Java and Python. I model props in Blender and use Luau to script how they work in Roblox Studio.
 
