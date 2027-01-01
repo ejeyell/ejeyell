@@ -7,7 +7,7 @@ import random
 import os
 import time
 import urllib.request
-from datetime import date, timedelta
+from datetime import date
 from pathlib import Path
 from xml.etree import ElementTree
 
@@ -55,19 +55,19 @@ def fmt(day):
     return f"{day:%b} {day.day}, {day.year}"
 
 
-# All chart colors live here. Both versions use exactly the same dates and skyline.
+# GitHub chooses the SVG that matches the viewer's theme. Both have transparent skies.
 THEMES = {
-    "green": {
-        "sky": "#020a06", "glow": "#062616", "line": "#174029", "type": "#ebfff1",
-        "soft": "#a1c5ae", "accent": "#47ef8d", "lit": "#aeffca", "moon": "#edfff4",
-        "road": "#071910", "front": "#0b3927", "side": "#061f18", "rim": "#25845b",
-        "roofs": ["#113423", "#186744", "#18a765", "#25df81", "#84ffb0"],
+    "light": {
+        "sky": "#a5a5a5", "type": "#161616", "soft": "#535353", "accent": "#151515",
+        "lit": "#ffffff", "moon": "#303030", "road": "#d2d2d2", "front": "#404040",
+        "side": "#181818", "rim": "#858585", "star": "#888888",
+        "roofs": ["#ededed", "#b6b6b6", "#838383", "#555555", "#151515"],
     },
-    "blue": {
-        "sky": "#04050e", "glow": "#0a1329", "line": "#202d44", "type": "#f3f7ff",
-        "soft": "#a6afc3", "accent": "#47def3", "lit": "#a7f3ff", "moon": "#f0f4ff",
-        "road": "#0b1020", "front": "#112c54", "side": "#0a1732", "rim": "#2a568a",
-        "roofs": ["#151e34", "#16366a", "#2452a1", "#377df0", "#42e3ff"],
+    "dark": {
+        "sky": "#141414", "type": "#f4f4f4", "soft": "#bfbfbf", "accent": "#ffffff",
+        "lit": "#ffffff", "moon": "#eeeeee", "road": "#242424", "front": "#414141",
+        "side": "#202020", "rim": "#888888", "star": "#c0c0c0",
+        "roofs": ["#505050", "#757575", "#a0a0a0", "#c8c8c8", "#ffffff"],
     },
 }
 
@@ -84,7 +84,7 @@ def windows(rng, theme):
                     index = 0 if v < .23 else 1 if v < .53 else 2
                     groups[index].append(f"M{1+4*col} {2+6*row}h2.5v2h-2.5z")
         tiles.append(f'<pattern id="win{k}" width="16" height="78" patternUnits="userSpaceOnUse">')
-        for j, (color, opacity) in enumerate([(theme["accent"], .53), (theme["lit"], .98), (theme["moon"], .83)]):
+        for j, (color, opacity) in enumerate([(theme["lit"], .54), (theme["lit"], .98), (theme["lit"], .82)]):
             tiles.append(f'<path d="{"".join(groups[j])}" fill="{color}" opacity="{opacity}"/>')
         tiles.append('</pattern>')
     return "".join(tiles)
@@ -105,17 +105,17 @@ def building(h, level, variant, t):
     beacon = ""
     if level == 4:
         beacon = (f'<path d="M14 -1v-11" stroke="{t["rim"]}" stroke-width="1.5"/>'
-                  f'<circle class="spark" cx="14" cy="-12" r="2" fill="{t["lit"]}"/>')
+                  f'<circle class="spark" cx="14" cy="-12" r="2" fill="{t["accent"]}"/>')
     return (f'<g transform="translate(0 {-h})">'
             f'<g transform="skewY(9)">{front_wall}</g>'
             f'<g transform="translate(17 2.69) skewY(-31)">{right_wall}</g>'
             f'<path fill="{top}" d="M0 0l9-5.4 17 2.69-9 5.4z"/>'
-            f'<path fill="none" stroke="{t["moon"] if lit else t["rim"]}" opacity="{.55 if lit else .21}" '
+            f'<path fill="none" stroke="{t["lit"] if lit else t["rim"]}" opacity="{.55 if lit else .21}" '
             f'stroke-width=".65" d="M0 0l17 2.69 9-5.4"/>'
             f'{beacon}</g>')
 
 
-def render(counts, theme="green"):
+def render(counts, theme="light"):
     t = THEMES[theme]
     dates = sorted(counts)[-365:]
     if len(dates) != 365 or (dates[-1] - dates[0]).days != 364:
@@ -139,10 +139,8 @@ def render(counts, theme="green"):
 <title id="title">Contribution city · {summary} in the last 365 days</title>
 <desc id="desc">{fmt(dates[0])} to {fmt(dates[-1])}. {days_text}. Busiest day {peak_day} with {peak} contributions. Each building is one day. More contributions light up taller buildings.</desc>
 <defs>
- <radialGradient id="night" cx="48%" cy="74%" r="58%"><stop stop-color="{t['glow']}"/><stop offset="1" stop-color="{t['sky']}"/></radialGradient>
  <radialGradient id="halo"><stop stop-color="{t['moon']}" stop-opacity=".25"/><stop offset="1" stop-color="{t['moon']}" stop-opacity="0"/></radialGradient>
- <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop stop-color="{t['road']}" stop-opacity="0"/><stop offset="1" stop-color="{t['road']}" stop-opacity=".26"/></linearGradient>
- <pattern id="grid" width="83" height="72" patternUnits="userSpaceOnUse"><path d="M0 72V0H83" stroke="{t['line']}" stroke-width="1.1" fill="none"/></pattern>
+ <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#000000" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity=".26"/></linearGradient>
  {windows(rng,t)}
 </defs>
 <style>
@@ -157,17 +155,14 @@ text{{font-family:'SFMono-Regular',Consolas,'Liberation Mono','DejaVu Sans Mono'
  @keyframes traffic{{from{{stroke-dashoffset:0}}to{{stroke-dashoffset:-395}}}}
 }}
 </style>
-<rect x="1" y="1" width="1078" height="448" rx="16" stroke="{t['line']}" stroke-width="2" fill="url(#night)"/>
-<rect x="2" y="2" width="1076" height="446" rx="15" fill="url(#grid)" opacity=".23"/>
-<text x="25" y="38" font-size="26" font-weight="bold"><tspan class="highlight">~/</tspan>contribution-city</text>
-<text x="1054" y="36" text-anchor="end" font-size="16" class="highlight">{"blue version ↗" if theme=="green" else ""}</text>
-<path d="M25 52H1055" stroke="{t['rim']}" opacity=".75"/>
-<path d="M25 52H161" stroke="{t['accent']}" stroke-width="2"/>
-<text x="25" y="87" font-size="18"><tspan class="highlight">$</tspan> render-city --last 365d <tspan class="muted" opacity=".8"># one building per day</tspan></text>
+<text x="12" y="38" font-size="26" font-weight="bold"><tspan class="highlight">~/</tspan>contribution-city</text>
+<path d="M12 52H1068" stroke="{t['rim']}" opacity=".75"/>
+<path d="M12 52H161" stroke="{t['accent']}" stroke-width="2"/>
+<text x="12" y="87" font-size="19"><tspan class="highlight">$</tspan> render-city --last 365d <tspan class="muted" opacity=".95"># one building per day</tspan></text>
 <g transform="translate(1016 102)">
 <circle r="43" fill="url(#halo)"/><path d="M4 -14 A15 15 0 1 0 14 6 A12 12 0 1 1 4 -14" fill="{t['moon']}"/>
 </g>
-<g text-anchor="end" font-size="17">
+<g text-anchor="end" font-size="18">
 <text x="1052" y="155" class="muted"><tspan class="highlight" font-weight="bold">{total:,}</tspan> contribution{'s' if total != 1 else ''} · last 365 days</text>
 <text x="1052" y="180" class="muted">busiest day <tspan fill="{t['type']}" font-weight="bold">{peak_day}</tspan> · {peak:,}</text>
 <text x="1052" y="205" class="muted">{days_text}</text>
@@ -181,7 +176,7 @@ text{{font-family:'SFMono-Regular',Consolas,'Liberation Mono','DejaVu Sans Mono'
             size = rng.choice([1, 1.25, 1.5, 2])
             stars.append(f'M{x} {y}h{size}v{size}h-{size}z')
         out.append(f'<path class="spark" style="animation-delay:-{group*1.34}s" opacity=".{group+3}" '
-                   f'fill="{t["lit"]}" d="{"".join(stars)}"/>')
+                   f'fill="{t["star"]}" d="{"".join(stars)}"/>')
     # Predefine the low, unlit roofs so inactive plots use very little space.
     out.append("<defs>")
     for k, height in enumerate((2, 3, 5, 7, 12, 17)):
@@ -221,11 +216,11 @@ text{{font-family:'SFMono-Regular',Consolas,'Liberation Mono','DejaVu Sans Mono'
 
 
 def write_cities(counts):
-    charts = [(OUT, render(counts)), (OUT.with_name("city-blue.svg"), render(counts, "blue"))]
+    charts = [(OUT, render(counts)), (OUT.parent / "dark" / OUT.name, render(counts, "dark"))]
     for _, content in charts:
         ElementTree.fromstring(content)
-    OUT.parent.mkdir(parents=True, exist_ok=True)
     for path, content in charts:
+        path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content, encoding="utf-8")
 
 

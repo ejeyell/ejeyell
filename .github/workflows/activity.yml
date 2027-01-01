@@ -30,9 +30,9 @@ jobs:
         run: python3 activity.py --3d
       - name: Commit the cities only if they changed
         run: |
-          git add -- assets/contributions.svg assets/city-blue.svg
+          git add -- assets/contributions.svg assets/dark/contributions.svg
           if git diff --cached --quiet; then exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Refresh the green and blue contribution cities"
+          git commit -m "Refresh the light and dark contribution cities"
           git push origin HEAD:main
